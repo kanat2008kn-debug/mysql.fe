@@ -1,15 +1,16 @@
 <template>
     {{ title }}
     
-    <button @click="loadTitle">
+    <!-- <button @click="loadTitle"> кнопка
         Zagruzit dannye
-    </button>
+    </button> -->
     <table>
         <tr>
             <td>ID</td>
             <td>Имя</td>
             <td>Фамилия</td>
             <td>Возраст</td>
+            <td>Действия</td>
         </tr>
         <tr
             v-for="user in users" 
@@ -18,6 +19,12 @@
             <td>{{ user.firstname }}</td>
             <td>{{ user.secondname }}</td>
             <td>{{ user.age }}</td>
+            <td>
+                <button @click="editUser(user)"
+                >✏️</button>
+                <button @click="deleteUser(user.id)"
+                >❌</button>
+            </td>
         </tr>
     </table>
     
@@ -34,7 +41,8 @@
             type="number" 
             placeholder="Возраст" 
             v-model ="age" />
-        <button @click="addUser">Создать пользователя</button>
+        <button @click.prevent="addUser">Создать пользователя</button>
+        <button v-if="current" @click.prevent="updateUser">Обновить пользователя</button>
     </form>
 </template>
 
@@ -48,6 +56,7 @@ import axios from 'axios';
                     {
                         id: '',
                         users: [],
+                        current: null,
                         firstname: '',
                         secondname: '',
                         age: null
@@ -55,6 +64,11 @@ import axios from 'axios';
                 ],
             }
         },
+
+        mounted() {
+            this.loadTitle();
+        },
+
         methods: {
             async loadTitle() {
                 const result = await axios.get('http://mysql.be/index.php')
@@ -62,19 +76,54 @@ import axios from 'axios';
                 this.users = result.data.users
             },
             async addUser() {
-                const result = await axios.post('http://mysql.be/index.php', {
+                const result = await axios.post('http://mysql.be/index.php',{
                     firstname: this.firstname,
                     secondname: this.secondname,
                     age: this.age
                 })
-            }
-        }
+                this.firstname = '';
+                this.secondname = '';
+                this.age = null;
+                this.loadTitle();
+            },
+
+            clearForm() {
+                this.current = null;
+                this.firstname = '';
+                this.secondname = '';
+                this.age = null;
+            },
+
+            editUser(user) {
+                this.firstname = user.firstname;
+                this.secondname = user.secondname;
+                this.age = user.age;
+                this.current = user.id;
+            },
+            async deleteUser(id) {
+                if(confirm('Вы уверены?')) {
+                    await axios.delete(`http://mysql.be/index.php?id=` + id);
+                    this.loadTitle();
+                }
+            },
+                async updateUser() {
+                    await axios.put(`http://mysql.be/index.php`, {
+                        id: this.current,
+                        firstname: this.firstname,
+                        secondname: this.secondname,
+                        age: this.age
+                    });
+                this.clearForm();
+                this.loadTitle();
+            },
+        },
     }
+
 </script>
 
 <style scoped>
     button {
-        margin: 20px;
+        margin: 10px;
         padding: 10px;
         color: rgb(255, 255, 255);
         background-color: rgb(46, 163, 0);
@@ -90,7 +139,7 @@ import axios from 'axios';
     td {
         border: 1px solid black;
         padding: 5px;
-        font-size: 14px;
+        font-size: 16px;
         font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
     }
 
